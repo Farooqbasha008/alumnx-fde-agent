@@ -1,5 +1,13 @@
 # Deliverables form: the eight answers
 
+**Submitted 31 December 2026 at 12:32 IST.** The form returned "Submission received. Review feedback
+will be sent to you by email." The architecture form was submitted earlier the same morning and
+returned "Approach received. If you are eligible, we will send you an API key."
+
+The video is served by jsDelivr straight from this public repository, so the link needs no Drive or
+YouTube upload: it returns HTTP 200 with `content-type: video/mp4` and the exact file size. If the
+video is replaced, the same URL picks up the new file once the edge cache expires.
+
 Form: https://forms.gle/qhPwLFgRcu87NuwNA — due Sunday 3 January 2027, 23:59:59 IST.
 Every field below is required, and the form is tied to `sfarooq8.fb@gmail.com`.
 
@@ -12,7 +20,7 @@ Every field below is required, and the form is tied to `sfarooq8.fb@gmail.com`.
 | Phone number | 9710347055 |
 | GitHub repository URL | https://github.com/Farooqbasha008/alumnx-fde-agent |
 | Deployed application URL | https://alumnx-fde-agent-five.vercel.app |
-| Explanation video URL | *to record — see below* |
+| Explanation video URL | https://cdn.jsdelivr.net/gh/Farooqbasha008/alumnx-fde-agent@main/video/alumnx-demo.mp4 |
 
 The repository is public and the deployed app needs no login, so the "add us as a collaborator"
 and "test login" notes in the form do not apply.
