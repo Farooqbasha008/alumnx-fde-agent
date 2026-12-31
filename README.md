@@ -7,7 +7,8 @@ call, collects feedback, evaluates sentiment itself, and shows all of it on an a
 dashboard.
 
 - Live app: https://alumnx-fde-agent-five.vercel.app
-- Dashboard: `/dashboard`
+- Dashboard: https://alumnx-fde-agent-five.vercel.app/dashboard
+- Submission answers: [DELIVERABLES.md](DELIVERABLES.md) · Video script: [VIDEO-SCRIPT.md](VIDEO-SCRIPT.md)
 - Architecture and design decisions: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## What it does
@@ -81,6 +82,15 @@ Prices come from Google's published Gemini pricing page (checked 31 December 202
 effective dates in `lib/pricing.js` because Flash prices change on 1 January 2027. Cost per call is
 `tokens / 1e6 × price`, using the token counts in the API's own `usageMetadata` — never an
 estimate from character counts.
+
+## Verified on the live link
+
+- Fees question: correct cohort dates and both prices, cited to the right section, about $0.0013 a turn.
+- Out-of-scope question: refused with the support line, no invented answer.
+- Resume upload: a made-up PDF resume is parsed in the browser, profiled, and (with the jobs board
+  unconfigured) answered honestly rather than with invented roles.
+- Dashboard: conversations, categories, human versus AI sentiment, token spend by stage and by day,
+  and per-conversation rows, all read back from Redis across separate serverless instances.
 
 ## Known limits
 
