@@ -7,7 +7,7 @@ flowchart TD
     EX -->|text only| API
 
     API --> R{Router<br/>Flash-Lite, JSON}
-    R -->|kb| RET[BM25 retrieval<br/>37 chunks, top 6 + neighbours]
+    R -->|kb| RET[Whole knowledge base<br/>37 chunks, ~7.6k tokens<br/>BM25 above the size threshold]
     RET --> ANS[Answer model<br/>grounded, cites sections]
     R -->|jobs| MCP1[MCP search_jobs_by_keyword]
     R -->|resume| PROF[Resume profile<br/>JSON: skills, domains, seniority]
@@ -39,11 +39,16 @@ flowchart TD
   dependencies. For a two-week brief that has to work on a live link, a build step is one more
   thing that can break, and a dependency tree is one more thing nobody has time to audit. Every
   line that runs is in the repository.
-- **BM25 over embeddings.** The knowledge base is one 30 KB document. Embeddings would add an API
-  call, a vector store and latency to every question for little gain on a corpus this size. The
-  chunker keeps section headings with their text so a hit is readable, and the retriever pulls the
-  following chunk so a section is not cut in half. `lib/kb.js` documents the trade-off and the
-  limit (paraphrases with no shared vocabulary).
+- **The whole document in the prompt, retrieval only above a size threshold.** The knowledge base
+  is one 29 KB document, about 7.4k tokens. On 31 December 2026 both ways were measured on a fixed
+  14-question set (`scripts/eval-set.json`). Lexical retrieval on the raw questions found the right
+  section for 9 of 12 answerable questions; the whole document cannot miss one, and it answered
+  14 of 14 live against 13 of 14 for retrieval. The extra input tokens are about 5.5k per question,
+  roughly $0.0017 at Flash-Lite prices, against a mean of $0.0012 for the retrieved context. That
+  is the trade: a fraction of a cent for the section that BM25 was dropping. `KB_MAX_STUFF_TOKENS`
+  (default 50,000) is where it flips back: past that the document no longer fits comfortably in a
+  prompt, the per-question cost stops being noise, and BM25 takes over. The threshold is a token
+  budget, so it is set from the corpus size rather than a guess about chunk counts.
 - **Resume parsing in the browser.** It removes a file-upload endpoint, keeps the resume off the
   server entirely, and means the deployment never stores a document it does not need.
 - **Re-rank the portal's results.** The brief says showing `search_jobs_by_resume` unchanged earns
