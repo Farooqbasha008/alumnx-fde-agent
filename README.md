@@ -6,7 +6,7 @@ knowledge base, reads an uploaded resume, matches it against roles on the Alumnx
 call, collects feedback, evaluates sentiment itself, and shows all of it on an analytics
 dashboard.
 
-- Live app: `https://<deployment>.vercel.app`
+- Live app: https://alumnx-fde-agent-five.vercel.app
 - Dashboard: `/dashboard`
 - Architecture and design decisions: [ARCHITECTURE.md](ARCHITECTURE.md)
 
