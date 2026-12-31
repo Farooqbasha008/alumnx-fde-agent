@@ -81,6 +81,22 @@ alumnx:day:<date>             daily spend guard
 Identity is an anonymous cookie (`alumnx_uid`), so a returning visitor sees their own
 conversations and nothing else. No account, no password, nothing personal in the cookie.
 
+## Security and privacy choices
+
+- Keys and the MCP link exist only as environment variables; nothing secret is in the repository,
+  the browser bundle or the video.
+- The resume file never leaves the browser. pdf.js and mammoth extract text client-side, and only
+  that text is posted; the server does not store it, and the conversation record keeps the filename
+  and a character count, not the resume.
+- Conversations are keyed to an anonymous cookie, so one visitor cannot read another visitor's
+  chats through the API.
+- The jobs board is read-only in code: `search_jobs_by_keyword` and `search_jobs_by_resume` are the
+  only tools referenced anywhere, and `post_job` is never called.
+- The dashboard is public by design for judging: it shows aggregate counts, question text and cost,
+  never a resume or a name. A production deployment would put it behind the customer's SSO; that is
+  a one-line gate, and it is called out here rather than quietly left open.
+- Spend guards: a per-visitor hourly limit and a deployment-wide daily cap, both enforced in Redis.
+
 ## Failure behaviour
 
 - Gemini 503 or a stall: one retry on the same model, then the fallback model, then a friendly
