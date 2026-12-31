@@ -14,10 +14,18 @@ dashboard.
 
 ## What it does
 
-**Scope 1 — knowledge-based chat.** The Alumnx overview document is split into 37 section-aware
-chunks at build time (`scripts/build-kb.js`) and retrieved with BM25 (`lib/kb.js`). The answer
-model sees only the retrieved sections plus the recent conversation, and is instructed to say
-"not in the knowledge base" rather than guess. Every answer lists the sections it used.
+**Scope 1 — knowledge-based chat.** The Alumnx overview document is one 29 KB file, about 7.4k
+tokens, so the answer model is given the whole document, section by section, on every question.
+A retriever that misses a section cannot be argued with, and at this size sending everything costs
+a fraction of a cent more per question. `lib/kb.js` still carries the BM25 retriever (37
+section-aware chunks, top 6 plus neighbours) and switches to it automatically once the knowledge
+base passes `KB_MAX_STUFF_TOKENS`. Either way the model is told to say "not in the knowledge base"
+rather than guess, and every answer lists the sections it actually used.
+
+The choice is measured, not assumed: `scripts/eval-retrieval.js` scores retrieval alone against a
+fixed question set, and `scripts/eval-live.js` runs the same 14 questions against a deployment and
+records pass rate, tokens, cost and latency. `eval-before.json` and `eval-after.json` are the two
+runs either side of the change.
 
 **Scope 2 — resume and jobs.** The resume is parsed in the browser (pdf.js for PDF, mammoth for
 DOCX), so the file itself never leaves the customer's device; only the extracted text is sent.
