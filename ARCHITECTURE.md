@@ -84,7 +84,7 @@ it, not per request. Retrieval earns its place in three cases, and none of them 
 
 ### The measured comparison
 
-Same 14 questions, same grader, 31 December 2026 (`scripts/questions.json`, `scripts/eval-live.js`):
+Same 14 questions, same grader, 31 December 2026 (`scripts/eval-live.js` carries the set and the runner):
 
 | | right section in context | live answers | input tokens/question | cost/question |
 | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ Same 14 questions, same grader, 31 December 2026 (`scripts/questions.json`, `scr
 | Whole document | cannot miss a section | 13 of 14 | 8,154 | $0.00278 |
 
 The three retrieval misses were vocabulary: the document says "hours per weekday" and the customer
-says "evening and afternoon" (`scripts/eval-retrieval.js`). The accuracy difference on this set is
+says "evening and afternoon" (measured with BM25 top-6 plus neighbours over the same set). The accuracy difference on this set is
 one question, and question q07 is ambiguous in the document itself (RAG appears in Week 4 and in
 Week 5), so the argument for the whole document is the recall column, not a one-question edge.
 Latency is not in the table because the two runs happened at different times of day on a shared
