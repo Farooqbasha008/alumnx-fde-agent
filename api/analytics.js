@@ -38,10 +38,11 @@ module.exports = async function handler(req, res) {
     byStage[stage].costUsd += row.costUsd || 0;
     const day = String(row.ts || '').slice(0, 10);
     if (day) {
-      byDay[day] = byDay[day] || { day, calls: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 };
+      byDay[day] = byDay[day] || { day, calls: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 };
       byDay[day].calls += 1;
       byDay[day].inputTokens += row.inputTokens || 0;
       byDay[day].outputTokens += row.outputTokens || 0;
+      byDay[day].totalTokens += (row.inputTokens || 0) + (row.outputTokens || 0);
       byDay[day].costUsd += row.costUsd || 0;
     }
   }
