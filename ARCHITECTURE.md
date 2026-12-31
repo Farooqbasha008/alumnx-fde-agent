@@ -53,8 +53,11 @@ flowchart TD
   server entirely, and means the deployment never stores a document it does not need.
 - **Re-rank the portal's results.** The brief says showing `search_jobs_by_resume` unchanged earns
   basic marks. The portal answers "which jobs mention these skills"; the re-ranker answers "which
-  of these should this person open first", with a visible reason per card and duplicate roles
-  collapsed.
+  of these should this person open first". It blends the portal's own match percentage with skill
+  overlap, an experience-fit check (the portal states "Fresher", "0-3 yrs", "7+ yrs" as free text,
+  which is parsed and compared with the years in the resume) and title relevance, pushes
+  internships below anyone with two or more years, collapses duplicates, and prints the reason on
+  every card.
 - **Two sentiment sources, never merged.** Human taps and AI labels are stored with a `source`
   field and shown side by side. Merging them would hide exactly the thing the brief asks to
   distinguish.

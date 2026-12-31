@@ -29,10 +29,13 @@ runs either side of the change.
 
 **Scope 2 — resume and jobs.** The resume is parsed in the browser (pdf.js for PDF, mammoth for
 DOCX), so the file itself never leaves the customer's device; only the extracted text is sent.
-The server profiles the resume with the model, calls `search_jobs_by_resume` on the Alumnx Jobs
-MCP server, then re-ranks what comes back by skill overlap and title match, dedupes roles that
-appear twice, and shows each role as a card with its match percentage, the skills that matched
-and a link back to the portal. Results are never shown unchanged.
+The server profiles the resume with the model, calls the Alumnx Jobs MCP server (`match_jobs`, with
+`search_jobs_by_resume` as the fallback), then re-ranks what comes back on four signals: the
+portal's own match percentage, how many of the resume's skills appear in the posting, whether the
+stated experience is a realistic step for this candidate, and how well the title matches what was
+asked for. Internships are pushed below anyone with two or more years. Duplicate roles are
+collapsed and each card carries its fit percentage, the reasons for that ranking and a link back to
+the portal. Results are never shown unchanged.
 
 **Scope 3 — analytics, feedback, sentiment.** Every model call writes a ledger row with the exact
 token counts Gemini reports, the model, the stage and the computed cost. Each answer carries three
@@ -96,8 +99,10 @@ estimate from character counts.
 
 - Fees question: correct cohort dates and both prices, cited to the right section, about $0.0013 a turn.
 - Out-of-scope question: refused with the support line, no invented answer.
-- Resume upload: a made-up PDF resume is parsed in the browser, profiled, and (with the jobs board
-  unconfigured) answered honestly rather than with invented roles.
+- Resume upload: a made-up PDF resume is parsed in the browser, profiled, matched against the real
+  Alumnx jobs board over MCP, and returned as ranked cards with live apply links, for example
+  "Forward Deployed Engineer – Agentic AI, Gurugram, Alumnx match 70%, experience fits" and
+  "Senior AI Engineer, asks 7+ yrs, you have 3" pushed down for it.
 - Dashboard: conversations, categories, human versus AI sentiment, token spend by stage and by day,
   and per-conversation rows, all read back from Redis across separate serverless instances.
 
