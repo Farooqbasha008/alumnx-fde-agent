@@ -68,6 +68,72 @@ flowchart TD
 - **Spend guards.** A per-visitor hourly limit and a deployment-wide daily cap, both in Redis, so a
   public demo link cannot run up a bill.
 
+## Why there is no retriever
+
+The knowledge base is one document: `kb/alumnx-kb.txt`, 30,263 characters, 37 chunks, about 7.6k
+tokens in 15 sections. It is the same text for every customer, and it changes when a person edits
+it, not per request. Retrieval earns its place in three cases, and none of them holds here:
+
+- **The data does not fit the prompt.** It fits with room to spare. `KB_MAX_STUFF_TOKENS` (50,000)
+  is the budget that decides this, and the document uses about a sixth of it.
+- **The data is different for each user.** It is one document for every customer.
+- **The data changes faster than it can be pasted.** A pasted document is current as of the last
+  deploy; an index carries the same staleness plus a build step. Ashhar Akhlaque's account of the
+  same trade points the same way: his clinical rules changed almost weekly, and a prompt edit was
+  cheaper than a rebuild or a training cycle.
+
+### The measured comparison
+
+Same 14 questions, same grader, 31 December 2026 (`scripts/questions.json`, `scripts/eval-live.js`):
+
+| | right section in context | live answers | input tokens/question | cost/question |
+| --- | --- | --- | --- | --- |
+| BM25, top 6 + neighbours | 9 of 12 answerable | 13 of 14 | 2,748 | $0.00115 |
+| Whole document | cannot miss a section | 13 of 14 | 8,154 | $0.00278 |
+
+The three retrieval misses were vocabulary: the document says "hours per weekday" and the customer
+says "evening and afternoon" (`scripts/eval-retrieval.js`). The accuracy difference on this set is
+one question, and question q07 is ambiguous in the document itself (RAG appears in Week 4 and in
+Week 5), so the argument for the whole document is the recall column, not a one-question edge.
+Latency is not in the table because the two runs happened at different times of day on a shared
+model: the retrieval run averaged 4.0 s and the whole-document run 1.3 s, which is load, not design.
+
+### The caching experiment, and why it was reverted
+
+The whole document is billed at the full input rate on every question, so the next move was to make
+it a stable prefix and let the provider's implicit cache discount it. The knowledge base was moved
+from the user turn into the system instruction, and the ledger was changed to bill cached tokens at
+the cached rate.
+
+- Different questions: 8,143 input tokens, 0 cached, $0.00276 per query, 12 of 14 correct.
+- The same question twice: 5,678 of 8,139 input tokens cached, $0.00278 to $0.00127.
+
+The cache engages only when the prompt is identical, so it does nothing for a chat where every
+question differs, and the move cost one answer's completeness (the Talent Hunt answer stopped
+naming the 7 January announcement). The prompt change was reverted on 31 December 2026 and the
+deployment redeployed from the revert. Two fixes from that experiment were kept: cached tokens are
+priced at the cached rate, and the cost is computed with the model that served the request rather
+than the model that was requested, which matters when a fallback answers.
+
+### What would bring retrieval back
+
+Not plain BM25. The design at scale is hybrid retrieval with a reranker and parent-section
+expansion: dense plus BM25 for recall, a reranker to fix ordering, and the parent section sent
+rather than the chunk. Evidence read on 31 December 2026: a six-setup comparison on 135 questions
+where evidence recall ran 0.686 dense, 0.793 hybrid, 0.853 BM25 alone, 0.878 hybrid plus reranker
+and 0.895 with parent sections (Prem Kumar R, LinkedIn); and Anthropic's contextual retrieval,
+which reports 49% fewer failed retrievals, 67% with reranking. The trigger stays a token budget:
+past roughly 25k-50k tokens of knowledge base the paste-everything advantage erodes, which is the
+shape of the results in Chroma's "Context Rot" (14 July 2025) and the Long Context vs RAG
+evaluation (arXiv 2501.01880).
+
+Sources read for this section: Ashhar Akhlaque, "No fine-tuning, no RAG: what testing on real
+patients told us" (LinkedIn, 17 Dec 2026) and "Why we replaced semantic search with scores we could
+explain" (LinkedIn, 31 Dec 2026); Andrej Karpathy, "LLM Wiki" (gist.github.com/karpathy, 4 Apr
+2026); Chroma, "Context Rot" (14 Jul 2025); arXiv 2501.01880, "Long Context vs. RAG for LLMs: An
+Evaluation and Revisits"; Anthropic, "Introducing Contextual Retrieval" (19 Sep 2024); Gemini API
+documentation on file search and context caching.
+
 ## Data model (Redis)
 
 ```
