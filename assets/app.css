@@ -215,7 +215,7 @@ button { font: inherit; color: inherit; }
 .bubble {
   position: relative;
   max-width: min(78%, 640px);
-  padding: 7px 10px 6px;
+  padding: 7px 10px 22px;
   border-radius: 10px;
   background: var(--paper);
   box-shadow: var(--shadow);
@@ -225,11 +225,12 @@ button { font: inherit; color: inherit; }
 }
 .msg.out .bubble { background: var(--green-bubble); }
 .bubble .stamp {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  float: right;
-  margin: 6px 0 -2px 10px;
   font-size: 11px;
   color: var(--ink-soft);
 }
