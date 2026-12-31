@@ -22,6 +22,12 @@ module.exports = async function handler(req, res) {
   }
 
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, 2000) : '';
+  const clientHistory = Array.isArray(body.history)
+    ? body.history
+        .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
+        .slice(-10)
+        .map((m) => ({ role: m.role, text: m.text.slice(0, 1500) }))
+    : [];
   const resume = body.resume && typeof body.resume.text === 'string'
     ? { filename: String(body.resume.filename || 'resume').slice(0, 120), text: body.resume.text.slice(0, 20000) }
     : null;
@@ -59,7 +65,11 @@ module.exports = async function handler(req, res) {
       conversation = await store.createConversation(uid, title);
     }
 
-    const history = await store.getMessages(conversation.id);
+    // Server-side history is the source of truth when the store is shared
+    // (Redis). On a cold serverless instance it can be empty, so the browser
+    // also sends the last few turns and they are used instead.
+    const stored = await store.getMessages(conversation.id);
+    const history = stored.length ? stored : clientHistory;
     const now = new Date().toISOString();
 
     const userMessage = {

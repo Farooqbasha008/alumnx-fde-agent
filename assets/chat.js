@@ -23,6 +23,28 @@
     mammoth: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js'
   };
 
+  // The browser keeps its own copy of the conversation. The server store is the
+  // real record, but a serverless instance can be cold, so this is what makes a
+  // reload show the same chat even before the store answers.
+  const CACHE_KEY = 'alumnx_chat_cache';
+  function saveCache() {
+    try {
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({ id: state.conversationId, messages: state.messages.slice(-60) })
+      );
+    } catch (err) {
+      /* quota or private mode: not important */
+    }
+  }
+  function readCache() {
+    try {
+      return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    } catch (err) {
+      return null;
+    }
+  }
+
   const scriptCache = {};
   function loadScript(src) {
     if (scriptCache[src]) return scriptCache[src];
@@ -191,11 +213,21 @@
       state.conversationId = id;
       state.messages = data.messages || [];
       localStorage.setItem('alumnx_last_chat', id);
+      saveCache();
       render();
       renderConversations();
       closeSidebar();
     } catch (err) {
-      toast('Could not open that chat.');
+      const cached = readCache();
+      if (cached && cached.id === id && cached.messages) {
+        state.conversationId = id;
+        state.messages = cached.messages;
+        render();
+        renderConversations();
+        closeSidebar();
+      } else {
+        toast('Could not open that chat.');
+      }
     }
   }
 
@@ -232,7 +264,14 @@
     setSending(true);
 
     try {
-      const payload = { text, conversationId: state.conversationId };
+      const payload = {
+        text,
+        conversationId: state.conversationId,
+        history: state.messages
+          .slice(0, -1)
+          .slice(-8)
+          .map((m) => ({ role: m.role, text: m.text }))
+      };
       if (resume) payload.resume = resume;
       const data = await api('/api/chat', { method: 'POST', body: JSON.stringify(payload) });
       state.conversationId = data.conversationId;
@@ -240,6 +279,7 @@
       state.messages[state.messages.length - 1] = data.userMessage;
       state.messages.push(data.message);
       render();
+      saveCache();
       loadConversations();
     } catch (err) {
       state.messages.pop();
@@ -386,7 +426,13 @@
   render();
   loadConversations().then(() => {
     const last = localStorage.getItem('alumnx_last_chat');
+    const cached = readCache();
     if (last && state.conversations.some((c) => c.id === last)) openConversation(last);
+    else if (cached && cached.id && cached.messages && cached.messages.length) {
+      state.conversationId = cached.id;
+      state.messages = cached.messages;
+      render();
+    }
   });
 
   fetch('/api/health')
