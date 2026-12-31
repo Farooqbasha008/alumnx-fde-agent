@@ -1,0 +1,93 @@
+# Alumnx AI Labs — WhatsApp-style AI agent
+
+An AI FDE Talent Hunt submission. One web app that answers questions from the Alumnx AI Labs
+knowledge base, reads an uploaded resume, matches it against roles on the Alumnx jobs board
+(over MCP), keeps conversation history across sessions, tracks the token cost of every model
+call, collects feedback, evaluates sentiment itself, and shows all of it on an analytics
+dashboard.
+
+- Live app: `https://<deployment>.vercel.app`
+- Dashboard: `/dashboard`
+- Architecture and design decisions: [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## What it does
+
+**Scope 1 — knowledge-based chat.** The Alumnx overview document is split into 37 section-aware
+chunks at build time (`scripts/build-kb.js`) and retrieved with BM25 (`lib/kb.js`). The answer
+model sees only the retrieved sections plus the recent conversation, and is instructed to say
+"not in the knowledge base" rather than guess. Every answer lists the sections it used.
+
+**Scope 2 — resume and jobs.** The resume is parsed in the browser (pdf.js for PDF, mammoth for
+DOCX), so the file itself never leaves the customer's device; only the extracted text is sent.
+The server profiles the resume with the model, calls `search_jobs_by_resume` on the Alumnx Jobs
+MCP server, then re-ranks what comes back by skill overlap and title match, dedupes roles that
+appear twice, and shows each role as a card with its match percentage, the skills that matched
+and a link back to the portal. Results are never shown unchanged.
+
+**Scope 3 — analytics, feedback, sentiment.** Every model call writes a ledger row with the exact
+token counts Gemini reports, the model, the stage and the computed cost. Each answer carries three
+feedback buttons (happy / neutral / not happy). Independently of that, the agent labels the
+sentiment of every turn itself, and the dashboard keeps the two sources separate: *Human provided*
+and *AI evaluated*.
+
+## How to run
+
+```bash
+cp .env.example .env.local     # fill in the keys
+node --env-file=.env.local scripts/dev-server.js
+# open http://localhost:3000
+```
+
+Node 20 or newer. No build step and no runtime dependencies: the serverless functions use the
+built-in `fetch`, and the browser files are plain ES2020. That is deliberate — every line that
+runs in production is readable in the repository, and there is no dependency tree to audit.
+
+### Environment variables
+
+| Variable | What it is |
+| --- | --- |
+| `GEMINI_API_KEY` | Google AI Studio key. Server-side only. |
+| `GEMINI_MODEL_ANSWER` | Answer model. Default `gemini-3.5-flash-lite`. |
+| `GEMINI_MODEL_FAST` | Routing / sentiment model. Default `gemini-3.5-flash-lite`. |
+| `GEMINI_MODEL_FALLBACK` | Used when the primary model 503s or stalls. Default `gemini-3.1-flash-lite`. |
+| `ALUMNX_MCP_URL` | Personal Alumnx Jobs MCP endpoint. Read-only use. |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Redis over REST for conversations, ledger, feedback. Without them the app runs on in-process memory (fine for a local demo, not for production). |
+| `USD_TO_INR` | Display-only conversion for the cost widget. |
+| `DAILY_MESSAGE_CAP` / `HOURLY_MESSAGE_LIMIT` | Spend guards. |
+
+## Layout
+
+```
+api/          serverless handlers: chat, feedback, conversations, analytics, health
+lib/          agent stages (agent.js), retrieval (kb.js), Gemini client, MCP client, store, pricing
+assets/       the chat client and the dashboard, plain JS + CSS
+kb/           the source document and its generated chunks
+scripts/      build-kb.js, dev-server.js, smoke.js
+```
+
+## Rules the brief set, and how this follows them
+
+- **Resumes:** only a made-up resume and the author's own were used for testing. Files are parsed
+  in the browser and are never stored; only extracted text reaches the server.
+- **Keys:** every key lives in an environment variable. `.env.local` is gitignored, and nothing
+  secret is in this repository or in the video.
+- **Jobs portal:** only `search_jobs_by_keyword` and `search_jobs_by_resume` are called.
+  `post_job` appears nowhere in the code.
+- **Individual work:** solo entry.
+
+## Cost model
+
+Prices come from Google's published Gemini pricing page (checked 31 December 2026), stored with
+effective dates in `lib/pricing.js` because Flash prices change on 1 January 2027. Cost per call is
+`tokens / 1e6 × price`, using the token counts in the API's own `usageMetadata` — never an
+estimate from character counts.
+
+## Known limits
+
+- Retrieval is lexical (BM25), not semantic. It handles the vocabulary in this document well, but a
+  paraphrase that shares no words with the source can miss. The next step would be embedding
+  retrieval with the same chunk store.
+- Job ranking uses skill overlap and title match. It does not read a job description for seniority
+  or salary fit.
+- The free-tier Gemini key rate-limits under load; the app falls back to a second Lite model and
+  returns a friendly retry message rather than a stack trace.

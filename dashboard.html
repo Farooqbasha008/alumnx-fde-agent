@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Alumnx AI Labs · Agent analytics</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/dashboard.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div><strong>Alumnx AI Labs</strong><span>Agent analytics</span></div>
+    </div>
+    <nav>
+      <a href="/">← Back to chat</a>
+      <span id="generated">loading…</span>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid two">
+    <div class="card">
+      <div class="card-head"><h2>What people ask about</h2><span class="hint">question categories, classified per message</span></div>
+      <div id="categories" class="bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Sentiment</h2><span class="hint">human feedback vs AI-evaluated</span></div>
+      <div id="sentiment" class="sentiment"></div>
+    </div>
+  </section>
+
+  <section class="grid two">
+    <div class="card">
+      <div class="card-head"><h2>Token spend by stage</h2><span class="hint">every model call is priced from the tokens the API reports</span></div>
+      <div id="stages"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Spend by day</h2><span class="hint">input + output tokens</span></div>
+      <div id="days" class="bars"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Conversations</h2><span class="hint">conversation-level analytics</span></div>
+    <div class="table-wrap"><table id="conversations"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Recent questions</h2><span class="hint">last 25, as typed</span></div>
+    <ul id="questions" class="questions"></ul>
+  </section>
+
+  <p class="foot">Costs use Google's published Gemini token prices for the model that served each call, converted at the rate set in <code>USD_TO_INR</code>. Human feedback is what a user tapped; AI-evaluated sentiment is the agent's own read of the turn, and the two are never mixed.</p>
+</main>
+<script src="/assets/dashboard.js"></script>
+</body>
+</html>

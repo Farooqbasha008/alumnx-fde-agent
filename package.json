@@ -1,0 +1,11 @@
+{
+  "name": "alumnx-fde-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WhatsApp-style AI agent for Alumnx AI Labs - FDE Talent Hunt submission",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "build:kb": "node scripts/build-kb.js"
+  }
+}
