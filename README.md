@@ -9,6 +9,7 @@ dashboard.
 - Live app: https://alumnx-fde-agent-five.vercel.app
 - Dashboard: https://alumnx-fde-agent-five.vercel.app/dashboard
 - Submission answers: [DELIVERABLES.md](DELIVERABLES.md) · Video script: [VIDEO-SCRIPT.md](VIDEO-SCRIPT.md)
+- Assembled walkthrough: `video/alumnx-demo.mp4` (2:57, narration over four screens; rebuild with `bash scripts/make-video.sh`)
 - Architecture and design decisions: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## What it does
