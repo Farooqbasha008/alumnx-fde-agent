@@ -220,9 +220,9 @@ button { font: inherit; color: inherit; }
   background: var(--paper);
   box-shadow: var(--shadow);
   font-size: 14.5px;
-  white-space: pre-wrap;
   word-wrap: break-word;
 }
+.bubble .text { white-space: pre-wrap; }
 .msg.out .bubble { background: var(--green-bubble); }
 .bubble .stamp {
   position: absolute;

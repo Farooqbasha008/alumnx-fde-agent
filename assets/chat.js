@@ -140,7 +140,7 @@
     const sources = m.sources && m.sources.length ? `<div class="sources"><b>Sources:</b> ${escapeHtml(m.sources.join(', '))}</div>` : '';
     const meta = out ? '' : `<div class="meta-line">${[m.category ? `category: ${m.category}` : '', usage].filter(Boolean).join(' · ')}</div>`;
     return `<div class="msg ${out ? 'out' : 'in'}">
-      <div class="bubble">${escapeHtml(m.text).replace(/\n/g, '<br />')}
+      <div class="bubble"><span class="text">${escapeHtml(m.text).replace(/\n/g, '<br />')}</span>
         ${sources}
         ${out ? '' : jobCards(m.jobs)}
         ${out ? '' : feedbackRow(m)}
