@@ -41,7 +41,7 @@ flowchart TD
   line that runs is in the repository.
 - **The whole document in the prompt, retrieval only above a size threshold.** The knowledge base
   is one 29 KB document, about 7.4k tokens. On 31 December 2026 both ways were measured on a fixed
-  14-question set (`scripts/eval-set.json`). Lexical retrieval on the raw questions found the right
+  14-question set (`scripts/eval-live.js` carries the set). Lexical retrieval on the raw questions found the right
   section for 9 of 12 answerable questions; the whole document cannot miss one, and it answered
   14 of 14 live against 13 of 14 for retrieval. The extra input tokens are about 5.5k per question,
   roughly $0.0017 at Flash-Lite prices, against a mean of $0.0012 for the retrieved context. That
