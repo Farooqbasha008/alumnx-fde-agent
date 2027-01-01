@@ -3,7 +3,7 @@
 const store = require('../lib/store');
 const { json } = require('../lib/http');
 const kb = require('../lib/kb');
-const { ANSWER_MODEL, FAST_MODEL } = require('../lib/gemini');
+const { ANSWER_MODEL, FAST_MODEL, EMBED_MODEL } = require('../lib/gemini');
 
 module.exports = async function handler(req, res) {
   return json(res, 200, {
@@ -15,6 +15,10 @@ module.exports = async function handler(req, res) {
     answerModel: ANSWER_MODEL(),
     fastModel: FAST_MODEL(),
     kbChunks: kb.chunkCount,
+    kbStrategy: kb.stats().strategy,
+    kbContextTokens: kb.stats().contextTokens,
+    embedModel: EMBED_MODEL(),
+    embedVectors: kb.stats().embeddings.vectors,
     time: new Date().toISOString()
   });
 };
