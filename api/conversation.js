@@ -17,9 +17,15 @@ module.exports = async function handler(req, res) {
   const messages = await store.getMessages(id);
   const feedback = await store.readList(store.K.feedback, 2000);
   const byMessage = new Map(feedback.map((f) => [f.messageId, f.value]));
+  const reactions = store.summariseReactions(await store.readList(store.K.reactions, 5000), uid);
 
   return json(res, 200, {
     conversation: { id: conversation.id, title: conversation.title, updatedAt: conversation.updatedAt },
-    messages: messages.map((m) => (m.role === 'assistant' ? { ...m, feedback: byMessage.get(m.id) || m.feedback || null } : m))
+    messages: messages.map((m) => ({
+      ...m,
+      feedback: m.role === 'assistant' ? byMessage.get(m.id) || m.feedback || null : m.feedback,
+      reactions: (reactions.get(m.id) || {}).reactions || [],
+      myReaction: (reactions.get(m.id) || {}).myReaction || null
+    }))
   });
 };
