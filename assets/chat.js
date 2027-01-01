@@ -450,10 +450,10 @@
     .then((data) => {
       el('storage-note').textContent = data.store === 'redis' ? 'History saved · Redis' : 'History in memory';
       state.gatewaySafeMode = data.gatewaySafeMode === true;
-      if (state.gatewaySafeMode) {
-        el('composer').hidden = true;
-        render();
-      }
+      // Keep the composer hidden until health confirms the regular production mode.
+      // This avoids briefly exposing text and resume controls on the gateway preview.
+      el('composer').hidden = state.gatewaySafeMode;
+      if (state.gatewaySafeMode) render();
       if (!data.gemini) el('presence').textContent = 'offline · model key missing';
       else if (state.gatewaySafeMode) el('presence').textContent = 'online · safe evaluation preview';
       else if (!data.mcp) el('presence').textContent = 'online · jobs board not configured';
