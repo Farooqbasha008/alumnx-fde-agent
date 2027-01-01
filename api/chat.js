@@ -3,6 +3,7 @@
 const store = require('../lib/store');
 const agent = require('../lib/agent');
 const { parseCookies, json, readBody, uidCookie, newUid } = require('../lib/http');
+const { GATEWAY_SAFE_MODE, RESUME_PROCESSING_ENABLED, SAFE_GATEWAY_QUESTIONS } = require('../lib/config');
 
 const HOURLY_LIMIT = Number(process.env.HOURLY_MESSAGE_LIMIT || 40);
 const DAILY_CAP = Number(process.env.DAILY_MESSAGE_CAP || 400);
@@ -19,6 +20,20 @@ module.exports = async function handler(req, res) {
     body = await readBody(req);
   } catch (err) {
     return json(res, 400, { error: 'bad_request', message: err.message });
+  }
+
+  if (body && body.resume && !RESUME_PROCESSING_ENABLED) {
+    return json(res, 403, {
+      error: 'resume_disabled',
+      message: 'Resume matching is disabled on this evaluation preview.'
+    });
+  }
+  const incomingText = body && typeof body.text === 'string' ? body.text.trim() : '';
+  if (GATEWAY_SAFE_MODE && !SAFE_GATEWAY_QUESTIONS.has(incomingText)) {
+    return json(res, 403, {
+      error: 'gateway_preview_only',
+      message: 'This evaluation preview accepts only the public sample questions shown above.'
+    });
   }
 
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, 2000) : '';
@@ -69,7 +84,7 @@ module.exports = async function handler(req, res) {
     // (Redis). On a cold serverless instance it can be empty, so the browser
     // also sends the last few turns and they are used instead.
     const stored = await store.getMessages(conversation.id);
-    const history = stored.length ? stored : clientHistory;
+    const history = GATEWAY_SAFE_MODE ? [] : (stored.length ? stored : clientHistory);
     const now = new Date().toISOString();
 
     const userMessage = {
