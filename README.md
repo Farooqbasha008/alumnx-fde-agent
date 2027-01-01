@@ -14,18 +14,22 @@ dashboard.
 
 ## What it does
 
-**Scope 1 — knowledge-based chat.** The Alumnx overview document is one 29 KB file, about 7.4k
-tokens, so the answer model is given the whole document, section by section, on every question.
-A retriever that misses a section cannot be argued with, and at this size sending everything costs
-a fraction of a cent more per question. `lib/kb.js` still carries the BM25 retriever (37
-section-aware chunks, top 6 plus neighbours) and switches to it automatically once the knowledge
-base passes `KB_MAX_STUFF_TOKENS`. Either way the model is told to say "not in the knowledge base"
-rather than guess, and every answer lists the sections it actually used.
+**Scope 1 — knowledge-based chat.** The Alumnx overview document is 29 KB, about 7.6k tokens in 37
+section-aware chunks. `lib/kb.js` retrieves rather than pastes: BM25 over the words in the question
+plus Gemini embeddings, fused by reciprocal rank, and every hit expanded to its whole parent
+section so a heading or a table row is never cut off. The chunk vectors are built once by
+`scripts/build-embeddings.js` and committed in `kb/embeddings.json`, so only the question is
+embedded per request. The model is told to say "not in the knowledge base" rather than guess, and
+every answer lists the sections it actually used. Measured on the fixed 14-question set: 4,718
+input tokens and $0.00140 a question against 8,157 and $0.00153 for pasting the whole document,
+with the same 11 of 14 answers and better recall (12 of 12 gold sections against 10 of 12 for
+keywords alone). `KB_STRATEGY=full` and `KB_STRATEGY=bm25` keep both older paths runnable for the
+comparison in ARCHITECTURE.md.
 
-The choice is measured, not assumed: `scripts/eval-retrieval.js` scores retrieval alone against a
-fixed question set, and `scripts/eval-live.js` runs the same 14 questions against a deployment and
-records pass rate, tokens, cost and latency. `eval-before.json` and `eval-after.json` are the two
-runs either side of the change.
+The measurement is in the repo, not in a slide: `scripts/eval-retrieval.js` scores retrieval alone
+against the question set, `scripts/eval-live.js` runs the same 14 questions against a deployment and
+records pass rate, tokens, cost and latency, and `eval/local-hybrid.json` and `eval/local-full.json`
+are the two runs behind the table in ARCHITECTURE.md.
 
 **Scope 2 — resume and jobs.** The resume is parsed in the browser (pdf.js for PDF, mammoth for
 DOCX), so the file itself never leaves the customer's device; only the extracted text is sent.
