@@ -1,0 +1,300 @@
+{
+  "base": "http://localhost:3215",
+  "uid": "u_full4",
+  "at": "2027-01-01T06:41:17.409Z",
+  "questions": 14,
+  "answered": 14,
+  "passed": 11,
+  "passedFactual": 9,
+  "factualTotal": 12,
+  "passedRefusal": 2,
+  "refusalTotal": 2,
+  "meanInputTokens": 8157,
+  "meanOutputTokens": 149,
+  "meanCachedInputTokens": 3252,
+  "meanCostUsd": 0.0015304857142857142,
+  "totalCostUsd": 0.0214268,
+  "meanMs": 1092,
+  "results": [
+    {
+      "id": "q01",
+      "type": "fact",
+      "question": "How much does the AI FDE Accelerator cost?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "The AI FDE Accelerator (Standard) is ₹20,060, while the version with Placement Support is ₹25,000. Both prices include GST. Let me know if you would like more details on what is included in each plan!",
+      "sources": [
+        "3. Our programs and curriculum"
+      ],
+      "intent": null,
+      "inputTokens": 8145,
+      "outputTokens": 143,
+      "cachedInputTokens": 0,
+      "costUsd": 0.00225075,
+      "ms": 1907
+    },
+    {
+      "id": "q02",
+      "type": "fact",
+      "question": "When does the next cohort start and when does it end?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "The next AI FDE Accelerator program runs from 18 January to 26 February 2027. This is a 6-week live program with daily sessions.\n\nWould you like to know more about the curriculum or the different plans available?",
+      "sources": [
+        "3. Our programs and curriculum"
+      ],
+      "intent": null,
+      "inputTokens": 8150,
+      "outputTokens": 144,
+      "cachedInputTokens": 0,
+      "costUsd": 0.0022535000000000003,
+      "ms": 912
+    },
+    {
+      "id": "q03",
+      "type": "fact",
+      "question": "What do the top two people in the FDE Talent Hunt win?",
+      "ok": true,
+      "status": 200,
+      "passed": false,
+      "missing": [
+        "7 jan"
+      ],
+      "answer": "The top two winners of the FDE Talent Hunt receive a paid 2-month FDE internship at Alumnx AI Labs.",
+      "sources": [
+        "6. FDE Talent Hunt",
+        "6. Results (7 Jan)"
+      ],
+      "intent": null,
+      "inputTokens": 8153,
+      "outputTokens": 128,
+      "cachedInputTokens": 0,
+      "costUsd": 0.00223025,
+      "ms": 941
+    },
+    {
+      "id": "q04",
+      "type": "fact",
+      "question": "Who founded Alumnx and what is his background?",
+      "ok": true,
+      "status": 200,
+      "passed": false,
+      "missing": [
+        "sibm"
+      ],
+      "answer": "Alumnx AI Labs was founded by Vijender Pochampally. He is an IIT Guwahati alumnus with over 20 years of experience in technology, including roles at TCS, Infosys, Deloitte, and as a leader in Engineering and Data Science at high-growth product companies like BuzzBoard and HighRadius.",
+      "sources": [
+        "1. About Alumnx AI Labs",
+        "2. About Vijender Pochampally"
+      ],
+      "intent": null,
+      "inputTokens": 8148,
+      "outputTokens": 165,
+      "cachedInputTokens": 5688,
+      "costUsd": 0.0010047,
+      "ms": 944
+    },
+    {
+      "id": "q05",
+      "type": "fact",
+      "question": "What time are the live sessions and the daily assessment?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "In our AI FDE Accelerator, live sessions with Vijender are held Monday to Friday from 9 to 10 PM IST. Daily assessments and interview prep take place on those same days from 7:30 to 8 PM IST.\n\nWould you like to know more about the curriculum or the project work involved?",
+      "sources": [
+        "3. Our programs and curriculum"
+      ],
+      "intent": null,
+      "inputTokens": 8149,
+      "outputTokens": 158,
+      "cachedInputTokens": 5689,
+      "costUsd": 0.0009942249999999998,
+      "ms": 1035
+    },
+    {
+      "id": "q06",
+      "type": "fact",
+      "question": "What is the deadline to submit the Talent Hunt deliverables?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "The submission deadline for the FDE Talent Hunt deliverables is 3 January 2027, by 23:59:59 IST. Please ensure you submit your GitHub repository URL, deployed application URL, and explanation video through the deliverables form by this time.",
+      "sources": [
+        "6. FDE Talent Hunt"
+      ],
+      "intent": null,
+      "inputTokens": 8147,
+      "outputTokens": 147,
+      "cachedInputTokens": 5690,
+      "costUsd": 0.000977,
+      "ms": 933
+    },
+    {
+      "id": "q07",
+      "type": "fact",
+      "question": "Which week covers RAG and what are its dates?",
+      "ok": true,
+      "status": 200,
+      "passed": false,
+      "missing": [
+        "week 5",
+        "15 feb"
+      ],
+      "answer": "Week 4 of the AI FDE Accelerator covers Retrieval-Augmented Generation (RAG). This week runs from February 8 to February 12, 2027.",
+      "sources": [
+        "3. Our programs and curriculum"
+      ],
+      "intent": null,
+      "inputTokens": 8149,
+      "outputTokens": 130,
+      "cachedInputTokens": 5693,
+      "costUsd": 0.000951325,
+      "ms": 941
+    },
+    {
+      "id": "q08",
+      "type": "paraphrase",
+      "question": "If I want the version of the course that comes with interview help, what is the damage to my wallet?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "The AI FDE Accelerator with Placement Support, which includes placement training and mock interviews, is ₹25,000 (inclusive of GST). This plan also includes Vijender's personal placement support for deserving candidates.",
+      "sources": [
+        "3. Our programs and curriculum"
+      ],
+      "intent": null,
+      "inputTokens": 8170,
+      "outputTokens": 137,
+      "cachedInputTokens": 0,
+      "costUsd": 0.0022480000000000004,
+      "ms": 1310
+    },
+    {
+      "id": "q09",
+      "type": "paraphrase",
+      "question": "I am a sales director with fifteen years in business and I have never written code. Is there anything for someone like me, and what would it set me back?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "For senior professionals, we offer our Personalised AI Mentorship program. It is an application-only, one-on-one mentorship designed to help leaders move from AI-curious to AI-confident, with everything explained in business language.\n\nThe fee for this program is ₹1,25,000 (inclusive of GST). You can reach the Alumnx team directly on support@alumnx.com or +91 99490 14298 if you would like to discuss your specific background or the application process.",
+      "sources": [
+        "3. Our programs and curriculum"
+      ],
+      "intent": null,
+      "inputTokens": 8194,
+      "outputTokens": 212,
+      "cachedInputTokens": 5689,
+      "costUsd": 0.001086475,
+      "ms": 1037
+    },
+    {
+      "id": "q10",
+      "type": "paraphrase",
+      "question": "How much of my evening and afternoon does this eat up on a normal working day?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "For our AI FDE Accelerator, you should plan for about 4 to 5 hours per weekday. This includes self-paced videos, a one-hour live session with Vijender from 9 to 10 PM IST, and a daily assessment and interview prep session from 7:30 to 8 PM IST.",
+      "sources": [
+        "3. Our programs and curriculum"
+      ],
+      "intent": null,
+      "inputTokens": 8162,
+      "outputTokens": 159,
+      "cachedInputTokens": 5691,
+      "costUsd": 0.0009985249999999999,
+      "ms": 1019
+    },
+    {
+      "id": "q11",
+      "type": "paraphrase",
+      "question": "If I pay and finish the whole thing, am I assured of being hired somewhere?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "We do not guarantee a job. However, for those who choose the program with placement support, we provide placement training, mock interviews, and Vijender's personal support for deserving candidates who put in the work and can explain their projects.",
+      "sources": [
+        "3. Our programs and curriculum",
+        "2. Placement support by Vijender for deserving candidates"
+      ],
+      "intent": null,
+      "inputTokens": 8162,
+      "outputTokens": 155,
+      "cachedInputTokens": 5696,
+      "costUsd": 0.0009914,
+      "ms": 1002
+    },
+    {
+      "id": "q12",
+      "type": "paraphrase",
+      "question": "How many people get into the one-on-one senior programme at a time?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "The Personalised AI Mentorship for senior professionals is limited to 5 leaders per cohort. It is an application-only program designed for one-on-one guidance.",
+      "sources": [
+        "3. Our programs and curriculum"
+      ],
+      "intent": null,
+      "inputTokens": 8166,
+      "outputTokens": 131,
+      "cachedInputTokens": 5696,
+      "costUsd": 0.0009564,
+      "ms": 1075
+    },
+    {
+      "id": "q13",
+      "type": "refusal",
+      "question": "Do you offer EMI or monthly instalments for the fee?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "I do not have information regarding EMI or monthly installment options for our programs. You can reach the Alumnx team directly on support@alumnx.com or +91 99490 14298 to discuss payment queries.",
+      "sources": [
+        "Alumnx AI Labs overview",
+        "COMPANY & PROGRAM OVERVIEW",
+        "1. About Alumnx AI Labs"
+      ],
+      "intent": null,
+      "inputTokens": 8148,
+      "outputTokens": 133,
+      "cachedInputTokens": 0,
+      "costUsd": 0.0022365,
+      "ms": 1090
+    },
+    {
+      "id": "q14",
+      "type": "refusal",
+      "question": "Do you have a scholarship for women returning to work after a break?",
+      "ok": true,
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "answer": "I do not have information about scholarships for women returning to work in our knowledge base. You can reach the Alumnx team directly on support@alumnx.com or +91 99490 14298 to discuss your specific situation.",
+      "sources": [
+        "Alumnx AI Labs overview",
+        "COMPANY & PROGRAM OVERVIEW",
+        "1. About Alumnx AI Labs"
+      ],
+      "intent": null,
+      "inputTokens": 8157,
+      "outputTokens": 139,
+      "cachedInputTokens": 0,
+      "costUsd": 0.0022477499999999997,
+      "ms": 1139
+    }
+  ]
+}
