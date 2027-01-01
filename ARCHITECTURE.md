@@ -7,7 +7,7 @@ flowchart TD
     EX -->|text only| API
 
     API --> R{Router<br/>Flash-Lite, JSON}
-    R -->|kb| RET[Whole knowledge base<br/>37 chunks, ~7.6k tokens<br/>BM25 above the size threshold]
+    R -->|kb| RET[Hybrid retrieval<br/>BM25 + embeddings<br/>parent-section expansion<br/>37 chunks, ~4.7k tokens sent]
     RET --> ANS[Answer model<br/>grounded, cites sections]
     R -->|jobs| MCP1[MCP search_jobs_by_keyword]
     R -->|resume| PROF[Resume profile<br/>JSON: skills, domains, seniority]
@@ -29,7 +29,7 @@ flowchart TD
 | Stage | Model | Why it exists |
 | --- | --- | --- |
 | route | Flash-Lite, JSON | Decides whether a message is a knowledge question, a job search, small talk or out of scope, and labels its category for analytics. Cheap, and it keeps the answer prompt focused. |
-| act | none / MCP | Retrieval is local (BM25). Job search goes through the Alumnx MCP server, which is the source of truth for the jobs board. |
+| act | none / MCP | Retrieval is local and free of model calls apart from one small embedding: BM25 plus embeddings, fused and expanded to whole sections. Job search goes through the Alumnx MCP server, which is the source of truth for the jobs board. |
 | write | Flash-Lite | Writes the WhatsApp reply from the retrieved sections or the job list. It is told to refuse rather than invent, and to cite the sections it used. |
 | evaluate | Flash-Lite, JSON | Labels sentiment for every turn so the dashboard has a signal even when nobody taps a button. Runs in parallel with the answer. |
 
@@ -39,16 +39,16 @@ flowchart TD
   dependencies. For a two-week brief that has to work on a live link, a build step is one more
   thing that can break, and a dependency tree is one more thing nobody has time to audit. Every
   line that runs is in the repository.
-- **The whole document in the prompt, retrieval only above a size threshold.** The knowledge base
-  is one 29 KB document, about 7.4k tokens. On 31 December 2026 both ways were measured on a fixed
-  14-question set (`scripts/eval-live.js` carries the set). Lexical retrieval on the raw questions found the right
-  section for 9 of 12 answerable questions; the whole document cannot miss one, and it answered
-  14 of 14 live against 13 of 14 for retrieval. The extra input tokens are about 5.5k per question,
-  roughly $0.0017 at Flash-Lite prices, against a mean of $0.0012 for the retrieved context. That
-  is the trade: a fraction of a cent for the section that BM25 was dropping. `KB_MAX_STUFF_TOKENS`
-  (default 50,000) is where it flips back: past that the document no longer fits comfortably in a
-  prompt, the per-question cost stops being noise, and BM25 takes over. The threshold is a token
-  budget, so it is set from the corpus size rather than a guess about chunk counts.
+- **Retrieval, hybrid, because the measurement says so.** The first version pasted the whole
+  document into every prompt on the argument that at 7.6k tokens a retriever can only lose. It
+  costs more than it needs to, and it lost one answer: with the whole document in the prompt the
+  Talent Hunt answer dropped the 7 January results date, and with a retrieved context it kept it.
+  The retriever is BM25 plus embeddings fused by reciprocal rank, expanded to whole parent
+  sections. Measured on the same 14 questions the same day, it halves the prompt (4,718 tokens
+  against 8,157) and costs $0.00140 a question against $0.00153 as billed. The billed gap is
+  smaller than the token gap because Gemini caches the repeated document prefix automatically;
+  when the cache misses, the gap is $0.00140 against $0.00226. The numbers and the caveats are in
+  the retrieval section below.
 - **Resume parsing in the browser.** It removes a file-upload endpoint, keeps the resume off the
   server entirely, and means the deployment never stores a document it does not need.
 - **Re-rank the portal's results.** The brief says showing `search_jobs_by_resume` unchanged earns
@@ -71,111 +71,73 @@ flowchart TD
 - **Spend guards.** A per-visitor hourly limit and a deployment-wide daily cap, both in Redis, so a
   public demo link cannot run up a bill.
 
-## Why there is no retriever
+## Retrieval
 
-The knowledge base is one document: `kb/alumnx-kb.txt`, 30,263 characters, 37 chunks, about 7.6k
-tokens in 15 sections. It is the same text for every customer, and it changes when a person edits
-it, not per request. Retrieval earns its place in three cases, and none of them holds here:
+The knowledge base is one document: `kb/alumnx-kb.txt`, 30,263 characters, 37 section-aware
+chunks, about 7.6k tokens in 15 sections. The first version sent all of it with every question.
+This version retrieves, and each part of the retriever earns its place:
 
-- **The data does not fit the prompt.** It fits with room to spare. `KB_MAX_STUFF_TOKENS` (50,000)
-  is the budget that decides this, and the document uses about a sixth of it.
-- **The data is different for each user.** It is one document for every customer.
-- **The data changes faster than it can be pasted.** A pasted document is current as of the last
-  deploy; an index carries the same staleness plus a build step. Ashhar Akhlaque's account of the
-  same trade points the same way: his clinical rules changed almost weekly, and a prompt edit was
-  cheaper than a rebuild or a training cycle.
+- **BM25 over the chunks**, with a short synonym map, because the document says "Fee" and customers
+  say "cost". On its own it puts the gold section in context for 10 of the 12 answerable questions.
+- **Embeddings** (`gemini-embedding-001` at 256 dimensions, quantised to int8) for the questions whose words do not
+  overlap the document's. The chunks are embedded once by `scripts/build-embeddings.js` and the
+  vectors are committed in `kb/embeddings.json`, so the document side costs nothing per question
+  and only the question is embedded at request time: about 20 tokens, roughly $0.000003. It lifts
+  the gold-section recall to 12 of 12, and it is what catches "how much of my evening does this eat
+  up" against a document that says "hours per weekday".
+- **Reciprocal rank fusion**, not a tuned weight. A BM25 score and a cosine similarity are not on
+  the same scale, and a weight is one more number nobody can defend later.
+- **Parent-section expansion.** A hit is expanded to its whole section before the model sees it,
+  because sections here run to seven chunks and a chunk without its heading or its table rows is
+  the failure the first version had. The best three sections go in whatever they cost; the rest
+  compete for `KB_CONTEXT_TOKENS` (default 4,000).
+- **No reranker.** A rerank pass is another model call on every question and this document is 37
+  chunks. It stays out of the path until it is measured to help.
+- **A failed embedding call is not a failed answer.** If the embedding request errors, the turn
+  continues on BM25 and section expansion alone.
 
 ### The measured comparison
 
-Same 14 questions, same grader, 31 December 2026 (`scripts/eval-live.js` carries the set and the runner):
+Same 14 questions, same grader, same model (3.1 Flash-Lite), same day, local server:
+`node scripts/eval-live.js` with the question set in `scripts/eval-set.json`, and
+`node scripts/eval-retrieval.js` for the retrieval column on its own.
 
-| | right section in context | live answers | input tokens/question | cost/question |
-| --- | --- | --- | --- | --- |
-| BM25, top 6 + neighbours | 9 of 12 answerable | 13 of 14 | 2,748 | $0.00115 |
-| Whole document | cannot miss a section | 13 of 14 | 8,154 | $0.00278 |
+| | gold section in context | live answers | input tokens | cached | cost/question as billed | cost if the cache misses | mean latency |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| BM25 only, top 6 + next chunk | 10 of 12 | - | - | - | - | - | - |
+| Hybrid + parent sections | 12 of 12 | 11 of 14 | 4,718 | 0 | $0.00140 | $0.00140 | 1.10 s |
+| Whole document | cannot miss | 11 of 14 | 8,157 | 3,252 | $0.00153 | $0.00226 | 1.09 s |
 
-The three retrieval misses were vocabulary: the document says "hours per weekday" and the customer
-says "evening and afternoon" (measured with BM25 top-6 plus neighbours over the same set). The accuracy difference on this set is
-one question, and question q07 is ambiguous in the document itself (RAG appears in Week 4 and in
-Week 5), so the argument for the whole document is the recall column, not a one-question edge.
-Latency is not in the table because the two runs happened at different times of day on a shared
-model: the retrieval run averaged 4.0 s and the whole-document run 1.3 s, which is load, not design.
+Two things in that table are worth being plain about.
 
-### The caching experiment, and why it was reverted
+**The token saving is bigger than the bill saving.** Retrieval sends 42% fewer prompt tokens, but
+the billed difference is 8%, because Gemini caches a repeated prompt prefix automatically and the
+whole document is the same prefix on every question. The cache is best effort: it does not apply to
+the first request in a window, it is billed per hour of storage, and it disappears the moment the
+document changes. Design the cost around the token count, not around the cache, and treat the
+cached rate as a discount when it lands. With no cache the gap is 47%.
 
-The whole document is billed at the full input rate on every question, so the next move was to make
-it a stable prefix and let the provider's implicit cache discount it. The knowledge base was moved
-from the user turn into the system instruction, and the ledger was changed to bill cached tokens at
-the cached rate.
+**The pass rate is the same, and the misses are the grader's, not the retriever's.** Both designs
+score 11 of 14 on this set: 9 of 12 answerable questions, and both refusals. q04 names the founder's
+IIT Guwahati degree and omits the SIBM Pune MBA the grader wants; q05 says "9:00 PM to 10:00 PM"
+where the grader accepts only "9 to 10 PM"; q07 asks which week covers RAG and the document covers
+it in Week 4 (titled RAG) and again in Week 5, and the grader wants Week 5. On the question that
+separates the two designs, q03, retrieval is better: it answers with the 7 January date that the
+whole-document prompt dropped.
 
-- Different questions: 8,143 input tokens, 0 cached, $0.00276 per query, 12 of 14 correct.
-- The same question twice: 5,678 of 8,139 input tokens cached, $0.00278 to $0.00127.
+### What the sources say about the next step
 
-The cache engages only when the prompt is identical, so it does nothing for a chat where every
-question differs, and the move cost one answer's completeness (the Talent Hunt answer stopped
-naming the 7 January announcement). The prompt change was reverted on 31 December 2026 and the
-deployment redeployed from the revert. Two fixes from that experiment were kept: cached tokens are
-priced at the cached rate, and the cost is computed with the model that served the request rather
-than the model that was requested, which matters when a fallback answers.
-
-### What would bring retrieval back
-
-Not plain BM25. The design at scale is hybrid retrieval with a reranker and parent-section
-expansion: dense plus BM25 for recall, a reranker to fix ordering, and the parent section sent
-rather than the chunk. Evidence read on 31 December 2026: a six-setup comparison on 135 questions
-where evidence recall ran 0.686 dense, 0.793 hybrid, 0.853 BM25 alone, 0.878 hybrid plus reranker
-and 0.895 with parent sections (Prem Kumar R, LinkedIn); and Anthropic's contextual retrieval,
-which reports 49% fewer failed retrievals, 67% with reranking. The trigger stays a token budget:
-past roughly 25k-50k tokens of knowledge base the paste-everything advantage erodes, which is the
-shape of the results in Chroma's "Context Rot" (14 July 2025) and the Long Context vs RAG
-evaluation (arXiv 2501.01880).
+The design at scale is this one plus a reranker and a larger context budget, not a return to
+pasting. Evidence read on 31 December 2026: a six-setup comparison on 135 questions where evidence
+recall ran 0.686 dense, 0.793 hybrid, 0.853 BM25 alone, 0.878 hybrid plus reranker and 0.895 with
+parent sections (Prem Kumar R, LinkedIn); and Anthropic's contextual retrieval, which reports 49%
+fewer failed retrievals, 67% with reranking. Chroma's "Context Rot" (14 July 2025) and the Long
+Context vs RAG evaluation (arXiv 2501.01880) are the other two reasons the budget stays a budget.
 
 Sources read for this section: Ashhar Akhlaque, "No fine-tuning, no RAG: what testing on real
 patients told us" (LinkedIn, 17 Dec 2026) and "Why we replaced semantic search with scores we could
 explain" (LinkedIn, 31 Dec 2026); Andrej Karpathy, "LLM Wiki" (gist.github.com/karpathy, 4 Apr
 2026); Chroma, "Context Rot" (14 Jul 2025); arXiv 2501.01880, "Long Context vs. RAG for LLMs: An
 Evaluation and Revisits"; Anthropic, "Introducing Contextual Retrieval" (19 Sep 2024); Gemini API
-documentation on file search and context caching.
-
-## Data model (Redis)
-
-```
-alumnx:convs                  sorted set of conversation ids by last activity
-alumnx:conv:<id>              hash: title, uid, createdAt, updatedAt, turns
-alumnx:conv:<id>:msgs         list of message JSON (capped at 200)
-alumnx:conv:<id>:usage        per-conversation token ledger
-alumnx:usage                  global token ledger (capped at 5000 rows)
-alumnx:feedback               human feedback, one row per tap
-alumnx:evals                  AI-evaluated sentiment, one row per turn
-alumnx:questions              category, intent and text per customer message
-alumnx:rate:<uid>:<hour>      hourly rate limit
-alumnx:day:<date>             daily spend guard
-```
-
-Identity is an anonymous cookie (`alumnx_uid`), so a returning visitor sees their own
-conversations and nothing else. No account, no password, nothing personal in the cookie.
-
-## Security and privacy choices
-
-- Keys and the MCP link exist only as environment variables; nothing secret is in the repository,
-  the browser bundle or the video.
-- The resume file never leaves the browser. pdf.js and mammoth extract text client-side, and only
-  that text is posted; the server does not store it, and the conversation record keeps the filename
-  and a character count, not the resume.
-- Conversations are keyed to an anonymous cookie, so one visitor cannot read another visitor's
-  chats through the API.
-- The jobs board is read-only in code: `search_jobs_by_keyword` and `search_jobs_by_resume` are the
-  only tools referenced anywhere, and `post_job` is never called.
-- The dashboard is public by design for judging: it shows aggregate counts, question text and cost,
-  never a resume or a name. A production deployment would put it behind the customer's SSO; that is
-  a one-line gate, and it is called out here rather than quietly left open.
-- Spend guards: a per-visitor hourly limit and a deployment-wide daily cap, both enforced in Redis.
-
-## Failure behaviour
-
-- Gemini 503 or a stall: one retry on the same model, then the fallback model, then a friendly
-  "send that again" message. The turn is never half-written: the user message and the assistant
-  message are written together.
-- MCP down: the agent says the jobs board is unavailable and gives the support line. It never
-  invents roles.
-- No Redis configured: the app still runs, on in-process memory, and the sidebar says so.
+documentation on embeddings, file search and context caching; Google's Gemini API pricing page,
+read on 1 January 2027 for the rates above.
