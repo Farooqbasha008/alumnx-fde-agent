@@ -94,7 +94,8 @@ scripts/      build-kb.js, dev-server.js, smoke.js
 
 ## Cost model
 
-Prices come from Google's published Gemini pricing page (checked 31 December 2026), stored with
+Prices come from Google's published Gemini pricing page (checked 31 December 2026 and again on
+1 January 2027, when the announced Flash change did not touch the two Lite models), stored with
 effective dates in `lib/pricing.js` because Flash prices change on 1 January 2027. Cost per call is
 `tokens / 1e6 × price`, using the token counts in the API's own `usageMetadata` — never an
 estimate from character counts.
@@ -112,9 +113,11 @@ estimate from character counts.
 
 ## Known limits
 
-- Retrieval is lexical (BM25), not semantic. It handles the vocabulary in this document well, but a
-  paraphrase that shares no words with the source can miss. The next step would be embedding
-  retrieval with the same chunk store.
+- Retrieval is hybrid, not perfect. BM25 and embeddings are fused by rank and expanded to whole
+  sections within a 4,000-token budget, which puts the right section in context for 12 of 12
+  answerable questions on the fixed set. A question whose answer is spread across several distant
+  sections can still miss, and a reranker is the next step once there is evidence it pays for
+  itself at 37 chunks.
 - Job ranking uses skill overlap and title match. It does not read a job description for seniority
   or salary fit.
 - The free-tier Gemini key rate-limits under load; the app falls back to a second Lite model and
