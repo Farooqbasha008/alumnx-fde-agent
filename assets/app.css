@@ -326,6 +326,8 @@ button { font: inherit; color: inherit; }
 }
 .chips button:hover { background: #fff; border-color: var(--green); }
 
+#composer[hidden] { display: none !important; }
+
 .composer {
   display: flex;
   align-items: flex-end;
