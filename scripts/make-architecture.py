@@ -41,7 +41,7 @@ box(6.3, 5.9, 2.5, 1.35, "1. Router", ["Flash-Lite, JSON", "intent + category", 
 arrow(5.7, 6.55, 6.3, 6.55)
 
 # Three action paths
-box(9.6, 7.35, 3.1, 1.25, "2a. BM25 retrieval", ["37 section-aware chunks", "top 6 + neighbours", "no embedding call"], fs=10)
+box(9.6, 7.35, 3.1, 1.25, "2a. Hybrid retrieval", ["BM25 + embeddings, fused", "whole parent sections", "vectors ship with the code"], fs=10)
 box(9.6, 5.55, 3.1, 1.25, "2b. MCP: jobs board", ["search_jobs_by_keyword", "search_jobs_by_resume", "read-only"], kind="tool", fs=10)
 box(9.6, 3.75, 3.1, 1.25, "2c. Resume profile", ["skills, domains,", "seniority as JSON"], kind="model", fs=10)
 arrow(8.8, 6.9, 9.6, 7.85, "kb question")
