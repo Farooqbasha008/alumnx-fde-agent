@@ -203,6 +203,11 @@ button { font: inherit; color: inherit; }
   scroll-behavior: smooth;
 }
 
+/* A short conversation sits at the bottom of the list, the way a chat does.
+   margin-top:auto on the first child rather than justify-content, which would
+   clip the top of a long conversation. */
+.messages > :first-child { margin-top: auto; }
+
 .day {
   align-self: center;
   margin: 6px 0 2px;
