@@ -6,7 +6,8 @@
     messages: [],
     conversations: [],
     sending: false,
-    filter: ''
+    filter: '',
+    gatewaySafeMode: false
   };
 
   const el = (id) => document.getElementById(id);
@@ -151,6 +152,15 @@
   }
 
   function welcomeHtml() {
+    if (state.gatewaySafeMode) {
+      return `<div class="welcome">
+        <div class="pill">Alumnx AI Labs · Gateway evaluation preview</div>
+        <h1>Safe sample questions only</h1>
+        <p>Resume matching and free-text questions are disabled in this preview.</p>
+        <p>The gateway logs requests and replies, so please do not send personal or confidential information.</p>
+        <p>Choose one of the public sample questions below.</p>
+      </div>`;
+    }
     return `<div class="welcome">
       <div class="pill">Alumnx AI Labs · FDE Talent Hunt submission</div>
       <h1>Ask about the programs, or drop a resume</h1>
@@ -439,8 +449,14 @@
     .then((r) => r.json())
     .then((data) => {
       el('storage-note').textContent = data.store === 'redis' ? 'History saved · Redis' : 'History in memory';
+      state.gatewaySafeMode = data.gatewaySafeMode === true;
+      if (state.gatewaySafeMode) {
+        el('composer').hidden = true;
+        render();
+      }
       if (!data.gemini) el('presence').textContent = 'offline · model key missing';
-      if (!data.mcp) el('presence').textContent = 'online · jobs board not configured';
+      else if (state.gatewaySafeMode) el('presence').textContent = 'online · safe evaluation preview';
+      else if (!data.mcp) el('presence').textContent = 'online · jobs board not configured';
     })
     .catch(() => {});
 })();
